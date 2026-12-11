@@ -317,6 +317,41 @@ The `productization-plugin/tools/` directory provides centralized installation s
 
 See `productization-plugin/tools/TOOLS.md` for comprehensive guidelines on adding new tool installers.
 
+## Dependency Management
+
+Renovate tracks dependency versions and runs as a GitHub Actions workflow (`.github/workflows/renovate.yml`).
+
+- On `push` to `main` and on pull requests, the workflow validates `renovate.json` and runs dry-run checks for the custom tool-version managers.
+- On a weekday schedule (06:00 UTC) and on manual dispatch, the workflow runs Renovate against this repository and opens dependency-update pull requests.
+
+### What Renovate tracks
+
+| Location | What is tracked |
+|---|---|
+| `productization-plugin/tools/**/install.sh` | Tool versions via `# renovate:` annotations (custom regex managers) |
+| `requirements.txt` files | Python package versions (`rangeStrategy: bump`) |
+| `.github/workflows/*.yml` | GitHub Actions via `config:recommended` |
+| `.github/workflows/renovate.yml` | `renovatebot/github-action`, `actions/checkout`, `actions/cache`, `actions/create-github-app-token` |
+
+> **Note:** `RENOVATE_VERSION` in `renovate.yml` controls the Renovate Docker image used at runtime. It is **not** auto-updated because Renovate sees the `${{ env.RENOVATE_VERSION }}` reference as an invalid version value. Bump it manually when upgrading Renovate.
+
+### GitHub App authentication
+
+The scheduled run uses a GitHub App instead of `GITHUB_TOKEN`. Renovate must push branches that modify `.github/workflows/` files.
+
+The app needs these permissions: Contents (read & write), Issues (read & write), Metadata (read-only), Pull requests (read & write), Workflows (read & write).
+
+Two repository secrets must be present for the scheduled run to work:
+
+| Secret | Description |
+|---|---|
+| `RENOVATE_APP_ID` | Numeric App ID of the Renovate GitHub App |
+| `RENOVATE_APP_PRIVATE_KEY` | Private key (`.pem` contents) generated for the app |
+
+The reference setup uses the `aipcc-cicd-renovate` GitHub App, installed on the source repository (`aipcc-cicd/glab-ibm-runners-operator`). Install the same app (or an equivalent app) on this repository and add the two secrets.
+
+To rotate the private key: generate a new key from the app settings page, update the `RENOVATE_APP_PRIVATE_KEY` secret, then delete the old key from the app.
+
 ## Performance Optimization
 
 When using multiple skills together (especially GitLab Job Analyzer + AWS Log Analyzer), follow these optimization patterns:
