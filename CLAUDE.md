@@ -280,6 +280,8 @@ AWS_CLI_VERSION="2.15.17"
 
 When a new version is released, Renovate automatically creates a PR to update the version.
 
+The scheduled run lives in `.github/workflows/renovate.yml` (weekday 06:00 UTC and manual dispatch). It uses a GitHub App token from the `RENOVATE_APP_ID` and `RENOVATE_APP_PRIVATE_KEY` repository secrets. The validation jobs in the same file run only on `push` and `pull_request`. See the "Dependency Management" section of `README.md` for the full setup.
+
 ### For Complete Documentation
 
 **See `productization-plugin/tools/TOOLS.md` for:**

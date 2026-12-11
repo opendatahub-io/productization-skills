@@ -4,12 +4,57 @@ on:
   push:
     branches: [main]
   pull_request:
-  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * 1-5"   # weekdays at 06:00 UTC
+  workflow_dispatch:          # allow manual trigger from the Actions tab
 
 permissions: {}
 
+env:
+  # renovate: datasource=docker depName=ghcr.io/renovatebot/renovate
+  RENOVATE_VERSION: "44"
+
 jobs:
+  renovate:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Generate GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.RENOVATE_APP_ID }}
+          private-key: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
+
+      - name: Cache Renovate Docker image
+        id: cache
+        uses: actions/cache@v6
+        with:
+          path: /tmp/renovate.tar
+          key: renovate-image-${{ env.RENOVATE_VERSION }}
+
+      - name: Load Renovate image from cache
+        if: steps.cache.outputs.cache-hit == 'true'
+        run: docker load < /tmp/renovate.tar
+
+      - name: Pull and save Renovate image
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          docker pull ghcr.io/renovatebot/renovate:${{ env.RENOVATE_VERSION }}
+          docker save ghcr.io/renovatebot/renovate:${{ env.RENOVATE_VERSION }} > /tmp/renovate.tar
+
+      - uses: renovatebot/github-action@v46.3.10
+        with:
+          configurationFile: renovate.json
+          token: ${{ steps.app-token.outputs.token }}
+          renovate-version: ${{ env.RENOVATE_VERSION }}
+        env:
+          RENOVATE_REPOSITORIES: ${{ github.repository }}
+
   validate:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
@@ -19,6 +64,7 @@ jobs:
           --strict --no-global renovate.json
 
   gh-dry-run:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -87,6 +133,7 @@ jobs:
           fi
 
   tkn-dry-run:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
