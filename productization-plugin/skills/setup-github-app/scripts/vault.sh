@@ -38,8 +38,11 @@ validate_vault_transport() {
 }
 
 validate_mount() {
-    [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9_-]*$ ]] ||
-        die 'KV mount must contain only letters, digits, underscores, and hyphens'
+    local mount=$1
+    # Some Vault servers mount KV engines at nested paths such as
+    # "rhoai/kv" or "apps/kv", so allow "/" between path components.
+    [[ "$mount" =~ ^[A-Za-z0-9][A-Za-z0-9_-]*(/[A-Za-z0-9][A-Za-z0-9_-]*)*$ ]] ||
+        die 'KV mount must contain only letters, digits, underscores, hyphens, and slashes'
 }
 
 validate_secret_path() {
