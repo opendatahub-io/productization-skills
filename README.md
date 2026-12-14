@@ -317,6 +317,10 @@ The `productization-plugin/tools/` directory provides centralized installation s
 
 See `productization-plugin/tools/TOOLS.md` for comprehensive guidelines on adding new tool installers.
 
+## Dependency Management
+
+Renovate runs on a weekly schedule in GitHub Actions (`.github/workflows/renovate.yml`) and opens dependency-update pull requests.
+
 ## Performance Optimization
 
 When using multiple skills together (especially GitLab Job Analyzer + AWS Log Analyzer), follow these optimization patterns:

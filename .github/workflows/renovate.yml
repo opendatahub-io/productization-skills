@@ -4,12 +4,61 @@ on:
   push:
     branches: [main]
   pull_request:
-  workflow_dispatch:
+  schedule:
+    - cron: "0 2 * * 1"   # 02:00 UTC on Monday; matches schedule:weekly
+  workflow_dispatch:          # allow manual trigger from the Actions tab
 
 permissions: {}
 
+env:
+  # Digest for the Renovate `44` image. Update manually after review.
+  RENOVATE_IMAGE: "ghcr.io/renovatebot/renovate@sha256:35777dd4aa87beee05ba64c7728a2c5e3c70687fdb654909710bac93c697efd1"
+
 jobs:
+  renovate:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Generate GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        with:
+          app-id: ${{ secrets.RENOVATE_APP_ID }}
+          private-key: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+          permission-workflows: write
+
+      - name: Cache Renovate Docker image
+        id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: /tmp/renovate.tar
+          key: renovate-image-${{ env.RENOVATE_IMAGE }}
+
+      - name: Load Renovate image from cache
+        if: steps.cache.outputs.cache-hit == 'true'
+        run: docker load < /tmp/renovate.tar
+
+      - name: Pull and save Renovate image
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          docker pull "$RENOVATE_IMAGE"
+          docker save "$RENOVATE_IMAGE" > /tmp/renovate.tar
+
+      - uses: renovatebot/github-action@2804199d260ad00c1fae0e9e842888369391c776 # v46.3.10
+        with:
+          configurationFile: renovate.json
+          token: ${{ steps.app-token.outputs.token }}
+          renovate-image: ${{ env.RENOVATE_IMAGE }}
+        env:
+          RENOVATE_REPOSITORIES: ${{ github.repository }}
+
   validate:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
@@ -19,6 +68,7 @@ jobs:
           --strict --no-global renovate.json
 
   gh-dry-run:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -87,6 +137,7 @@ jobs:
           fi
 
   tkn-dry-run:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     permissions:
       contents: read

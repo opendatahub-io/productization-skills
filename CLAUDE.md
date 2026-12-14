@@ -280,6 +280,34 @@ AWS_CLI_VERSION="2.15.17"
 
 When a new version is released, Renovate automatically creates a PR to update the version.
 
+### Scheduled Renovate Run
+
+The scheduled run lives in `.github/workflows/renovate.yml` (Monday at 02:00 UTC and manual dispatch, matching `schedule:weekly` in `renovate.json`). The `renovate` job runs only on schedule and manual dispatch; the `validate`, `gh-dry-run`, and `tkn-dry-run` jobs run only on `push` and `pull_request`.
+
+The scheduled run uses a GitHub App instead of `GITHUB_TOKEN`; Renovate must push branches that modify `.github/workflows/` files. The token step requests `contents`, `issues`, `pull-requests`, and `workflows` write grants only, so an overly broad installation grant does not propagate to the token.
+
+Two repository secrets must be present for the scheduled run to work:
+
+| Secret | Description |
+|---|---|
+| `RENOVATE_APP_ID` | Numeric App ID of the Renovate GitHub App |
+| `RENOVATE_APP_PRIVATE_KEY` | Private key (`.pem` contents) generated for the app |
+
+The app needs these permissions: Contents (read & write), Issues (read & write), Metadata (read-only), Pull requests (read & write), Workflows (read & write). The reference setup uses the `aipcc-cicd-renovate` GitHub App, installed on the source repository (`aipcc-cicd/glab-ibm-runners-operator`). Install the same app (or an equivalent app) on this repository and add the two secrets.
+
+To rotate the private key: generate a new key from the app settings page, update the `RENOVATE_APP_PRIVATE_KEY` secret, then delete the old key from the app.
+
+`RENOVATE_IMAGE` in `renovate.yml` controls the Renovate Docker image used at runtime. It is pinned by digest and is **not** auto-updated. Review and update the digest manually when upgrading Renovate.
+
+What Renovate tracks in this repository:
+
+| Location | What is tracked |
+|---|---|
+| `productization-plugin/tools/**/install.sh` | Tool versions via `# renovate:` annotations (custom regex managers) |
+| `requirements.txt` files | Python package versions (`rangeStrategy: bump`) |
+| `.github/workflows/*.yml` | GitHub Actions via `config:recommended` |
+| `.github/workflows/renovate.yml` | `renovatebot/github-action`, `actions/checkout`, `actions/cache`, `actions/create-github-app-token` |
+
 ### For Complete Documentation
 
 **See `productization-plugin/tools/TOOLS.md` for:**
