@@ -322,7 +322,7 @@ See `productization-plugin/tools/TOOLS.md` for comprehensive guidelines on addin
 Renovate tracks dependency versions and runs as a GitHub Actions workflow (`.github/workflows/renovate.yml`).
 
 - On `push` to `main` and on pull requests, the workflow validates `renovate.json` and runs dry-run checks for the custom tool-version managers.
-- On a weekday schedule (06:00 UTC) and on manual dispatch, the workflow runs Renovate against this repository and opens dependency-update pull requests.
+- On a weekly schedule (Monday at 02:00 UTC) and on manual dispatch, the workflow runs Renovate against this repository and opens dependency-update pull requests.
 
 ### What Renovate tracks
 
@@ -333,7 +333,7 @@ Renovate tracks dependency versions and runs as a GitHub Actions workflow (`.git
 | `.github/workflows/*.yml` | GitHub Actions via `config:recommended` |
 | `.github/workflows/renovate.yml` | `renovatebot/github-action`, `actions/checkout`, `actions/cache`, `actions/create-github-app-token` |
 
-> **Note:** `RENOVATE_VERSION` in `renovate.yml` controls the Renovate Docker image used at runtime. It is **not** auto-updated because Renovate sees the `${{ env.RENOVATE_VERSION }}` reference as an invalid version value. Bump it manually when upgrading Renovate.
+> **Note:** `RENOVATE_IMAGE` in `renovate.yml` controls the Renovate Docker image used at runtime. It is pinned by digest and is **not** auto-updated. Review and update the digest manually when upgrading Renovate.
 
 ### GitHub App authentication
 
